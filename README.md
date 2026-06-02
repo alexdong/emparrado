@@ -14,8 +14,7 @@ to its owner.
 
 This project starts from the idea that the next useful local model is not the
 model that memorizes the most facts. It is a small "cognitive core" that is fast,
-private, always available, tool-using by default, and trainable on the computer
-where it is used.
+private, always available, and trainable on the computer where it is used.
 
 The desired model should not need to know every date, hash, book summary, or
 technical detail from memory. It should know when to look things up, calculate,
@@ -28,9 +27,10 @@ Emparrado treats the local model as the kernel of personal LLM computing:
 - Local first: chats, feedback, training data, and adapters live on disk.
 - Sovereign: the user owns the conversation records and the adaptation signal.
 - Continual: feedback should become model behavior, not just prompt memory.
-- Tool-using: the model can compensate for missing encyclopedic knowledge.
-- Re-trainable: when a better base model is released, old feedback can be
-  replayed into a fresh adapter.
+- Tool-ready later: the design should not preclude future tool use, but tool
+  calling is out of scope for this prototype.
+- Portable feedback: feedback is stored durably, but replaying all historical
+  feedback into a future base model is out of scope for this prototype.
 - Personal: the target is not generic helpfulness, but a durable conversational
   style that fits one single individual user's interests.
 
@@ -91,6 +91,16 @@ The user interface is intentionally plain:
 - The updated model will be asked to produce a new 'assistant' message.
 
 Under the hood, the training triplet contains: `(user context, assistant response, feedback)`
+
+## Scope
+
+The prototype scope is local chat, SQLite persistence, explicit feedback,
+SDPO-based LoRA updates, and vLLM adapter serving.
+
+Out of scope:
+
+- Tool calling and tool execution.
+- Replaying all historical feedback to retrain a new base model.
 
 ### Training Button Semantics
 
@@ -164,8 +174,8 @@ create table training_runs (
 ```
 
 The key design choice is that feedback is stored as ordinary model-agnostic
-messages. A future Gemma, Qwen, Llama, or other base model can replay the same
-feedback corpus into a new LoRA adapter.
+messages. The durable record should keep that possibility open, but replaying
+all historical feedback into a new adapter is not part of this prototype's scope.
 
 For `role = 'feedback'`, `parent_message_id` points to the assistant message
 being corrected. The `training_run_feedback_messages` table is the durable link
@@ -248,15 +258,12 @@ analogies, or skepticism, those corrections should accumulate in the adapter.
 5. Export PEFT LoRA checkpoints.
 6. Load updated LoRA checkpoints into vLLM with `--lora-modules` or dynamic
    adapter reload.
-7. Add first-class tool schemas and a tool execution loop.
-8. Add retraining from scratch against a new base model.
-9. Add evaluation conversations that track whether the model is becoming more
+7. Add evaluation conversations that track whether the model is becoming more
    useful and more personally aligned.
 
 ## References
 
 - [`sdan/continualcode`](https://github.com/sdan/continualcode)
 - [vLLM LoRA adapters](https://docs.vllm.ai/en/stable/features/lora/)
-- [vLLM tool calling](https://docs.vllm.ai/en/stable/features/tool_calling/)
 - [Gemma 4 E4B on Hugging Face](https://huggingface.co/google/gemma-4-E4B)
 - [Gemma 4 Transformers documentation](https://huggingface.co/docs/transformers/model_doc/gemma4)

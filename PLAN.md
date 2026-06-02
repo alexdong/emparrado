@@ -4,21 +4,16 @@ This plan breaks the README roadmap into implementation milestones. The intent
 is to keep the first usable system small: local chat, durable feedback, explicit
 training, and vLLM serving.
 
-## Phase 1: Local Chat Skeleton
+## Phase 0: vLLM Inference
 
-- Choose the app stack and package layout.
-- Build a two-pane chat UI:
-  - left pane for historical chats,
-  - right pane for turn-by-turn markdown chat,
-  - feedback textarea under each assistant response.
-- Add basic chat creation, chat selection, and message rendering.
-- Add a placeholder model backend so the UI can be exercised before vLLM is
-  wired in.
+- Add configuration for:
+  - base model,
+  - vLLM OpenAI-compatible endpoint,
+  - text only; 
+  - generation settings.
+- Start Gemma 4 E4B through vLLM without training.
 
-Done when: a user can create chats, send messages, see assistant responses, and
-enter feedback under a specific assistant message.
-
-## Phase 2: SQLite Persistence
+## Phase 1: SQLite Persistence
 
 - Create the SQLite schema from the README:
   - `chats`,
@@ -33,18 +28,22 @@ enter feedback under a specific assistant message.
 Done when: chats, user messages, assistant messages, and feedback messages
 survive process restarts.
 
-## Phase 3: vLLM Inference
+## Phase 2: Local Chat Skeleton
 
-- Add configuration for:
-  - base model,
-  - active LoRA adapter,
-  - vLLM OpenAI-compatible endpoint,
-  - generation settings.
-- Start Gemma 4 E4B through vLLM without training.
-- Connect the chat backend to vLLM completions.
+- Choose the app stack and package layout.
+- Build a two-pane chat UI:
+  - left pane for historical chats,
+  - right pane for turn-by-turn markdown chat,
+  - feedback textarea under each assistant response.
+- Add basic chat creation, chat selection, and message rendering.
+- Use a local vllm as the backend so the UI can be exercised before vLLM is
+  wired in.
 - Store assistant responses with the model and adapter identifiers used.
+- Feedback's retry assistant response is basically in-context learning for this step.
+- Wire into cloudflared so the website is available via https://explore.alexdong.com/
 
-Done when: the UI can chat with the local vLLM-served model.
+Done when: a user can create chats, send messages, see assistant responses, and
+enter feedback under a specific assistant message.
 
 ## Phase 4: Feedback-To-Example Materialization
 
@@ -92,55 +91,3 @@ Done when: pressing `Update` creates a new LoRA checkpoint from saved feedback.
 
 Done when: after feedback training, the next assistant response uses the updated
 adapter.
-
-## Phase 7: Tool Calling
-
-- Define the first tool schemas:
-  - web search,
-  - open URL,
-  - calculator,
-  - local notes search,
-  - memory read/write,
-  - clock,
-  - delegate.
-- Add a tool execution loop in the app backend.
-- Persist tool calls and tool results as messages or linked tool call records.
-- Confirm or implement the vLLM tool parser needed for Gemma 4.
-
-Done when: the model can call tools and continue the chat using tool results.
-
-## Phase 8: Retraining On New Base Models
-
-- Add a command to replay all feedback messages into a fresh adapter.
-- Track base model and adapter compatibility.
-- Keep old adapters addressable for comparison.
-- Add a small migration path for prompt-template changes.
-
-Done when: a new base model can be personalized from the existing SQLite
-feedback corpus.
-
-## Phase 9: Evaluation Conversations
-
-- Create a small set of recurring evaluation prompts.
-- Track whether updates improve:
-  - relevance to the user's actual curiosity,
-  - concision,
-  - tone,
-  - useful jump-off points,
-  - tool use honesty.
-- Store before/after outputs for manual comparison.
-
-Done when: each adapter update can be inspected against a stable set of
-conversation probes.
-
-## Deployment: Cloudflare Tunnel
-
-- Install `cloudflared` on the host or run it through Docker.
-- Authenticate against the Cloudflare account that controls `alexdong.com`.
-- Create a named tunnel for Emparrado.
-- Route `explore.alexdong.com` to the tunnel.
-- Point the tunnel ingress to the local app port.
-- Run the tunnel as a service so it survives restarts.
-
-Done when: `https://explore.alexdong.com/` reaches the local Emparrado web UI
-through Cloudflare Tunnel.
